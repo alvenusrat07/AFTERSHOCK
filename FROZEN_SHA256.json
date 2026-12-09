@@ -1,0 +1,9 @@
+{
+  "contract": "aftershock-grid-v1",
+  "version": "1.0",
+  "protected_files": {
+    "integration/integration.py": "de2f76db63fe4e5d595b0fac69283aab06c681c7d586c7dc1fe5b698dae3ac62",
+    "integration/api_client.js": "c269c1f8c217b0dc17c24b1d8a93ac67ec2885012be0ad88683f174a2c4ca7c7",
+    "integration/README.md": "42358310260e95000bcf7b4c69d3cf7739dc82a93c93aa44482ad2b06a47e7a5"
+  }
+}

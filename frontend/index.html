@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#161A15"><title>AFTERSHOCK | Disaster Response Route Simulator</title>
+<link rel="stylesheet" href="css/style.css?v=unified1"></head>
+<body>
+<header class="app-head"><div class="head-mark"><svg viewBox="0 0 54 54" aria-hidden="true"><rect x="2" y="2" width="50" height="50" rx="13" fill="#293A2A" stroke="#57704D"/><path d="M8 29h9l4-13 7 24 6-16 3 5h9" fill="none" stroke="#CEF078" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<div class="brand"><strong>AFTERSHOCK</strong><small>DISASTER RESPONSE · SHORTEST PATH VISUALIZATION</small></div><nav class="mission-tabs" aria-label="Rescue mode"><a href="index.html" aria-current="page">Single-Stop</a><a href="multistop.html">Multi-Stop</a><a href="dynamic.html">Live Replanning</a></nav></header>
+<div class="app-layout">
+<aside class="sidebar">
+  <div class="side-title"><span class="eyebrow">MISSION CONTROL</span><span class="tiny-glyph">01 / CONTROL</span></div>
+  <section class="control-section">
+    <label for="scenario">DISASTER SCENARIO</label><select id="scenario">
+      <option value="normal">01 · Normal — all roads open</option>
+      <option value="earthquake">02 · Earthquake</option>
+      <option value="bridge">03 · Bridge failure</option>
+      <option value="flood">04 · Flood & congestion</option>
+      <option value="isolated">05 · District isolation</option>
+    </select>
+    <div class="scenario-identity"><span class="terrain-symbol" id="terrain-symbol">◈</span><div><strong id="scene-name">Evergreen City</strong><p id="scene-description">Long-distance rescue route through an intact greenbelt.</p></div></div>
+  </section>
+  <section class="control-section"><label>ROUTING ALGORITHM</label><div class="algorithm-picker" role="group" aria-label="Algorithm">
+    <button class="alg active" data-alg="dijkstra"><strong>Dijkstra</strong><small>Weighted shortest</small></button>
+    <button class="alg" data-alg="bfs"><strong>BFS</strong><small>Fewest steps</small></button>
+    <button class="alg" data-alg="bellman_ford"><strong>Bellman–Ford</strong><small>Edge relaxation</small></button>
+    <button class="alg" data-alg="astar"><strong>A* Search</strong><small>Heuristic guided</small></button>
+  </div></section>
+  <section class="control-section"><label>RESCUE LOCATIONS</label><div class="point-pickers">
+    <button class="point-mode" data-select="start" id="set-start"><span class="point-icon start">S</span><span><strong>Set start</strong><small>Click any road</small></span></button>
+    <button class="point-mode" data-select="goal" id="set-goal"><span class="point-icon goal">G</span><span><strong>Set destination</strong><small>Click any road</small></span></button>
+  </div><div class="coordinate-hint" id="position-hint">Default: Rescue base → incident location</div></section>
+  <button id="run-btn" class="main-cta"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg> RUN ROUTE SEARCH</button>
+  <div class="action-duo"><button id="before-btn" class="support-btn">View Before</button><button id="damage-btn" class="support-btn">Apply Disaster</button></div>
+  <button id="reset-btn" class="reset-btn"><span>↻</span> Reset to Demo Defaults</button>
+  <div class="side-divider"></div>
+  <details id="demo-cases" class="expander"><summary><span>◉</span> Live demo test cases</summary>
+    <div class="expanded-content"><button id="test-same">Start = destination</button><button id="test-unreachable">Unreachable destination</button><button id="test-flood">BFS vs. weighted cost</button><button id="test-default">Restore default route</button></div>
+  </details>
+  <details class="expander"><summary><span>⌗</span> Map & algorithm tools</summary><div class="expanded-content">
+    <label class="toggle"><input id="show-search" type="checkbox" checked> Show explored cells</label>
+    <label class="toggle"><input id="show-previous" type="checkbox" checked> Show pre-disaster route</label>
+    <label class="toggle"><input id="show-grid" type="checkbox"> Show grid overlay</label>
+    <div class="tool-head">WEIGHT INSPECTION</div>
+    <label class="toggle"><input id="show-weights" type="checkbox"> Show road weights</label>
+    <label class="toggle"><input id="show-route-weights" type="checkbox" disabled> Highlight route weights</label>
+    <button id="inspect-road" aria-pressed="false">Inspect road cell</button>
+    <div id="weight-key" class="weight-key hidden" aria-label="Active weight legend"></div>
+    <div class="tool-row"><button id="compare-btn">Compare all four</button><button id="benchmark-btn">Benchmark</button></div>
+    <div class="tool-head">GRID EDITOR · CLICK A CELL</div><div class="edit-picks"><button data-edit="block">Block</button><button data-edit="repair">Repair</button><button data-edit="slow">Slow</button><button data-edit="road">Add road</button></div>
+    <div class="tool-help">Zoom in to edit. The road graph updates immediately, and the next run uses the edited weights.</div>
+  </div></details>
+  <div class="side-footer"><div class="side-footer-icon">↗</div><div>Illustrated simulation · Synthetic costs<br><strong>From-scratch algorithms</strong> · Offline</div></div>
+</aside>
+<main class="stage">
+  <div class="map-panel" id="map-panel"><canvas id="map-canvas" aria-label="Interactive illustrated 500 by 500 disaster route map"></canvas>
+    <div class="map-top-left"><span class="overline">OPERATIONS MAP / 500 × 500</span><h1 id="map-title">Evergreen City Greenbelt</h1><p id="map-subtitle">Explore the landscape. Every drawn road connects to a traversable grid cell.</p></div>
+    <div class="map-top-right"><span id="mode-indicator" class="mode-indicator">READY TO SEARCH</span><div class="camera-btns"><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="fit" title="Fit entire map">FIT</button></div></div>
+    <div class="compass"><div>↗</div><small>N</small></div>
+    <div class="map-bottom-left"><div class="legend-head"><span>MAP KEY</span><button id="legend-toggle" aria-label="Collapse legend">−</button></div><div id="legend-content" class="legend-content">
+      <span><i class="key-line route"></i> Rescue route</span><span><i class="key-line old"></i> Previous route</span>
+      <span><i class="key-dot search"></i> Explored</span><span><i class="key-dot revisit"></i> Reprocessed</span><span><i class="key-dot blocked"></i> Closed</span>
+      <span><i class="key-line road"></i> Road / crossing</span><span><i class="key-dot flood"></i> Flood / delay</span>
+    </div></div>
+    <div id="search-card" class="search-card hidden" aria-live="polite"><div class="search-head"><span id="search-phase">SEARCHING THE NETWORK</span><span class="pulse"></span></div><div class="search-alg" id="search-name">Dijkstra</div><div class="search-numbers"><div><small>PROCESSED</small><strong id="search-expanded">0</strong></div><div><small>CORE TIME</small><strong id="search-runtime">—</strong></div></div><div class="progress-track"><div id="search-progress" class="progress-fill"></div></div><div class="search-foot"><span id="search-progress-text">Replaying real visited nodes</span><div class="search-buttons"><button id="pause-btn">PAUSE</button><button id="skip-btn">SKIP</button></div></div></div>
+    <div id="result-card" class="result-card hidden" aria-live="polite"><div class="result-head"><span class="result-kicker">MISSION ANALYSIS</span><button id="result-close" aria-label="Dismiss result">×</button></div><div class="result-status"><span id="result-symbol" class="result-symbol">✓</span><div><strong id="result-title">Rescue route found</strong><small id="result-detail">Dijkstra • 500×500 grid</small></div></div><div class="result-metrics"><button class="metric-detail" id="cost-detail" title="Show exact path cost calculation" disabled><small>PATH COST <span aria-hidden="true">ⓘ</span></small><strong id="res-cost">—</strong></button><button class="metric-detail" id="steps-detail" title="Show movement count calculation" disabled><small>STEPS <span aria-hidden="true">ⓘ</span></small><strong id="res-steps">—</strong></button><div><small>PROCESSED</small><strong id="res-expanded">—</strong></div><div><small>RUNTIME</small><strong id="res-runtime">—</strong></div></div><div class="result-bigo"><span>TIME COMPLEXITY</span><strong id="res-bigo">—</strong></div><div class="result-bigo less"><span>AUXILIARY SPACE</span><strong id="res-space">—</strong></div><div class="result-explanation" id="res-explain">The route follows passable grid cells.</div><div class="result-actions"><button id="insight-btn">Route analysis</button><button id="replay-vehicle">Replay ambulance</button></div></div>
+    <div id="path-pill" class="path-pill hidden">● <span id="path-pill-text">Route found</span></div>
+    <div class="map-bottom-right"><span class="scale-symbol">▮─────▮</span><span id="map-coordinates">S 52,437 → G 452,65</span></div>
+    <aside id="road-inspector" class="road-inspector hidden" aria-live="polite"><div class="inspector-head"><span>ROAD INSPECTOR</span><button id="inspector-close" aria-label="Close road inspector">×</button></div><div id="inspector-content"></div></aside>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+  <div class="below-bar"><div><span class="status-dot"></span><span id="bottom-summary">All city roads operational · Select an algorithm to begin.</span></div><div><span id="graph-stats">3,111 traversable roads</span> <span class="bar-sep">/</span> 250,000 cells</div></div>
+</main>
+</div>
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-body"><div class="modal-head"><div><span class="overline">AFTERSHOCK / RESEARCH LAB</span><h2 id="modal-title">Algorithm comparison</h2></div><button id="modal-close" aria-label="Close">×</button></div><div id="modal-content"></div></div></div>
+<script type="module" src="js/main.js?v=pass4r2"></script>
+</body></html>
